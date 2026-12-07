@@ -8,6 +8,7 @@ import com.katyshevtseva.fx.windowbuilder.WindowBuilder;
 import org.katyshevtseva.fictionfusion.core.NbLogger;
 import org.katyshevtseva.fictionfusion.view.books.MainBooksController;
 import org.katyshevtseva.fictionfusion.view.films.MainFilmsController;
+import org.katyshevtseva.fictionfusion.view.games.MainGamesController;
 import org.katyshevtseva.fictionfusion.view.music.MainMusicController;
 import org.katyshevtseva.fictionfusion.view.series.MainSeriesController;
 import javafx.fxml.FXML;
@@ -41,7 +42,9 @@ public class MainController extends AbstractSwitchController implements FxContro
                 new Section("Series", new MainSeriesController(),
                         controller -> WindowBuilder.getNode(SERIES_NODE, controller)),
                 new Section("Books", new MainBooksController(),
-                        controller -> WindowBuilder.getNode(BOOKS_NODE, controller)));
+                        controller -> WindowBuilder.getNode(BOOKS_NODE, controller)),
+                new Section("Games", new MainGamesController(),
+                        controller -> WindowBuilder.getNode(SECTION_MAIN_NODE, controller)));
     }
 
     private void placeButton(Button button) {

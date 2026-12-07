@@ -31,5 +31,8 @@
         <mapping class="org.katyshevtseva.fictionfusion.core.music.entity.Album"></mapping>
         <mapping class="org.katyshevtseva.fictionfusion.core.music.entity.Genre"></mapping>
         <mapping class="org.katyshevtseva.fictionfusion.core.music.entity.Singer"></mapping>
+
+        <mapping class="org.katyshevtseva.fictionfusion.core.games.model.SteamGame"></mapping>
+        <mapping class="org.katyshevtseva.fictionfusion.core.games.model.SteamSync"></mapping>
     </session-factory>
 </hibernate-configuration>

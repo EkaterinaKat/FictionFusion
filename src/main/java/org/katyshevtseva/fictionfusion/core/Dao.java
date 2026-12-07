@@ -6,6 +6,8 @@ import com.katyshevtseva.hibernate5.HasId;
 import org.katyshevtseva.fictionfusion.core.books.model.Author;
 import org.katyshevtseva.fictionfusion.core.books.model.Book;
 import org.katyshevtseva.fictionfusion.core.films.model.*;
+import org.katyshevtseva.fictionfusion.core.games.model.SteamGame;
+import org.katyshevtseva.fictionfusion.core.games.model.SteamSync;
 import org.katyshevtseva.fictionfusion.core.music.entity.Album;
 import org.katyshevtseva.fictionfusion.core.music.entity.Genre;
 import org.katyshevtseva.fictionfusion.core.music.entity.Singer;
@@ -193,5 +195,27 @@ public class Dao {
                 .addEntity(Book.class)
                 .setParameter("search_string", "%" + searchString.toUpperCase() + "%")
                 .setParameter("author_id", author.getId()));
+    }
+
+    /////////////////////////////////////////////// GAMES ///////////////////////////////////////////////
+
+    public static List<SteamGame> getAllGames() {
+        return coreDao.getAll(SteamGame.class.getSimpleName());
+    }
+
+    public static SteamGame findGameByAppId(Long appId) {
+        List<SteamGame> games = coreDao.find(SteamGame.class, Restrictions.eq("appId", appId));
+        if (games.size() > 1) {
+            throw new RuntimeException("Более одной игры в бд имеют одинаковый appId");
+        }
+        return games.isEmpty() ? null : games.get(0);
+    }
+
+    public static SteamSync getSteamSync() {
+        List<SteamSync> syncs = coreDao.getAll(SteamSync.class.getSimpleName());
+        if (syncs.size() > 1) {
+            throw new RuntimeException("В бд больше одной записи о времени синхронизации");
+        }
+        return syncs.isEmpty() ? null : syncs.get(0);
     }
 }

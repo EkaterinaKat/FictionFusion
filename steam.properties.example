@@ -1,0 +1,4 @@
+# Скопируй этот файл в steam.properties и вставь свои значения.
+# steam.properties добавлен в .gitignore — ключ не должен попасть в репозиторий.
+steam.api.key=ВСТАВЬ_КЛЮЧ_С_https_community_steampowered_com_dev_apikey
+steam.id=76561198000000000
