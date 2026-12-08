@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<HBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml">
+
+    <Pane minWidth="30" maxWidth="30"/>
+
+    <VBox>
+        <Pane minHeight="15" maxHeight="15"/>
+
+        <GridPane vgap="10" hgap="20">
+            <Label text="Игра" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+            <ComboBox fx:id="gameComboBox" prefWidth="400" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+            <Label text="Последний запуск" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+            <DatePicker fx:id="datePicker" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+            <Label text="Минут игры" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+            <TextField fx:id="minutesTextField" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+            <Label text="Комментарий" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+            <TextArea fx:id="commentTextArea" prefWidth="400" prefRowCount="6" wrapText="true"
+                      GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+        </GridPane>
+
+        <Pane minHeight="15" maxHeight="15"/>
+
+        <HBox spacing="10">
+            <Button fx:id="steamMinutesButton" text="Взять кол-во минут из Steam"/>
+            <Button fx:id="steamDateButton" text="Взять дату последнего посещения из Steam"/>
+        </HBox>
+
+        <Pane minHeight="15" maxHeight="15"/>
+
+        <Button fx:id="saveButton" text="Сохранить"/>
+    </VBox>
+
+    <Pane minWidth="30" maxWidth="30"/>
+</HBox>

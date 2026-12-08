@@ -5,10 +5,10 @@ import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import org.katyshevtseva.fictionfusion.core.Dao;
 import org.katyshevtseva.fictionfusion.core.NbLogger;
+import org.katyshevtseva.fictionfusion.core.games.GameImageFileManager;
 import org.katyshevtseva.fictionfusion.core.games.SteamGameService;
 import org.katyshevtseva.fictionfusion.core.games.model.SteamGame;
 import org.katyshevtseva.fictionfusion.core.games.web.model.SteamAppDetailsData;
@@ -63,7 +63,7 @@ public class GameDetailsController implements FxController {
                 + "   |   Последний запуск: " + game.getLastPlayedString());
         genresLabel.setText("Жанры: " + game.getGenresString());
         tagsLabel.setText("Теги: " + game.getTagsString());
-        setImage(headerImageView, game.getHeaderImageUrl());
+        showHeaderImage();
 
         shortDescriptionLabel.setText(orStub(game.getShortDescriptionPlain()));
         detailedDescriptionLabel.setText(orStub(game.getDetailedDescriptionPlain()));
@@ -133,14 +133,12 @@ public class GameDetailsController implements FxController {
         statusLabel.setText("Ошибка: " + throwable.getMessage());
     }
 
-    private void setImage(ImageView imageView, String url) {
-        boolean hasImage = url != null && !url.isBlank();
-        imageView.setVisible(hasImage);
-        imageView.setManaged(hasImage);
-        if (hasImage) {
-            //true — фоновая загрузка, чтобы не блокировать интерфейс
-            imageView.setImage(new Image(url, true));
-        }
+    private void showHeaderImage() {
+        //картинка берётся из локального хранилища, сеть при показе не используется
+        boolean hasImage = GameImageFileManager.gameHasHeaderImage(game);
+        headerImageView.setVisible(hasImage);
+        headerImageView.setManaged(hasImage);
+        headerImageView.setImage(hasImage ? GameImageFileManager.getHeaderImage(game).getImage() : null);
     }
 
     private String orStub(String text) {

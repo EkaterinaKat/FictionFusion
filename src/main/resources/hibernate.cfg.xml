@@ -34,5 +34,6 @@
 
         <mapping class="org.katyshevtseva.fictionfusion.core.games.model.SteamGame"></mapping>
         <mapping class="org.katyshevtseva.fictionfusion.core.games.model.SteamSync"></mapping>
+        <mapping class="org.katyshevtseva.fictionfusion.core.games.model.Log"></mapping>
     </session-factory>
 </hibernate-configuration>

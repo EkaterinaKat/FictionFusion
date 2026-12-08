@@ -6,6 +6,7 @@ import com.katyshevtseva.hibernate5.HasId;
 import org.katyshevtseva.fictionfusion.core.books.model.Author;
 import org.katyshevtseva.fictionfusion.core.books.model.Book;
 import org.katyshevtseva.fictionfusion.core.films.model.*;
+import org.katyshevtseva.fictionfusion.core.games.model.Log;
 import org.katyshevtseva.fictionfusion.core.games.model.SteamGame;
 import org.katyshevtseva.fictionfusion.core.games.model.SteamSync;
 import org.katyshevtseva.fictionfusion.core.music.entity.Album;
@@ -209,6 +210,10 @@ public class Dao {
             throw new RuntimeException("Более одной игры в бд имеют одинаковый appId");
         }
         return games.isEmpty() ? null : games.get(0);
+    }
+
+    public static List<Log> getAllLogs() {
+        return coreDao.getAll(Log.class.getSimpleName());
     }
 
     public static SteamSync getSteamSync() {

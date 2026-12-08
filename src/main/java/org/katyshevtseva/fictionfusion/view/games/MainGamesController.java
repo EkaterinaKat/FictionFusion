@@ -29,10 +29,10 @@ public class MainGamesController extends AbstractSwitchController implements Sec
 
     private List<Section> getSections() {
         return Arrays.asList(
-                new Section("Steam", new GamesController(),
-                        controller -> WindowBuilder.getNode(GAMES_NODE, controller)),
                 new Section("History", new GamesHistoryController(),
-                        controller -> WindowBuilder.getNode(GAMES_HISTORY_NODE, controller))
+                        controller -> WindowBuilder.getNode(GAMES_HISTORY_NODE, controller)),
+                new Section("Steam", new GamesController(),
+                        controller -> WindowBuilder.getNode(GAMES_NODE, controller))
         );
     }
 

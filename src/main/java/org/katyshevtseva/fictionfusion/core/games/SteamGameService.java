@@ -3,6 +3,7 @@ package org.katyshevtseva.fictionfusion.core.games;
 import org.katyshevtseva.fictionfusion.core.Dao;
 import org.katyshevtseva.fictionfusion.core.games.model.SteamGame;
 import org.katyshevtseva.fictionfusion.core.games.model.SteamSync;
+import org.katyshevtseva.fictionfusion.core.games.web.GameHeaderLoader;
 import org.katyshevtseva.fictionfusion.core.games.web.SteamApi;
 import org.katyshevtseva.fictionfusion.core.games.web.SteamStoreApi;
 import org.katyshevtseva.fictionfusion.core.games.web.model.SteamAppDetailsData;
@@ -121,7 +122,13 @@ public class SteamGameService {
             try {
                 SteamAppDetailsEntry entry = SteamStoreApi.getAppDetails(appId);
                 //data == null, если Steam ответил success: false
-                details.put(appId, entry.isSuccess() ? entry.getData() : null);
+                SteamAppDetailsData data = entry.isSuccess() ? entry.getData() : null;
+                details.put(appId, data);
+
+                //header скачивается сразу, чтобы при показе игры не обращаться к сети
+                if (data != null) {
+                    GameHeaderLoader.loadHeaderImage(appId, data.getHeaderImage());
+                }
             } catch (Exception e) {
                 stopReason = "остановлено на appId " + appId + ": " + e.getMessage();
                 break;

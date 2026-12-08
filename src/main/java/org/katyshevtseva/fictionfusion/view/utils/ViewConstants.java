@@ -20,6 +20,8 @@ public class ViewConstants {
     public static final NodeInfo GAMES_HISTORY_NODE = new NodeInfo("/fxml/games/history.fxml");
     public static final DialogInfo GAME_DETAILS_DIALOG =
             new DialogInfo("/fxml/games/game_details.fxml", new Size(900, 1000), "Игра");
+    public static final DialogInfo LOG_DIALOG =
+            new DialogInfo("/fxml/games/log_dialog.fxml", new Size(500, 700), "Новый лог");
 
     // MUSIC
     public static final NodeInfo ALBUMS_NODE = new NodeInfo("/fxml/music/albums.fxml");

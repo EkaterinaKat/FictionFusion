@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.layout.Pane?>
-<Pane xmlns="http://javafx.com/javafx"
-      xmlns:fx="http://javafx.com/fxml"/>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.*?>
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml">
+
+    <center>
+        <ScrollPane maxWidth="1300" maxHeight="830" minHeight="830" minWidth="1300">
+            <BorderPane.margin>
+                <Insets bottom="30" left="30" right="30" top="30"/>
+            </BorderPane.margin>
+            <VBox fx:id="contentPane"/>
+        </ScrollPane>
+    </center>
+
+</BorderPane>
