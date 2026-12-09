@@ -6,6 +6,7 @@ import com.katyshevtseva.fx.Styler;
 import com.katyshevtseva.fx.component.ComponentBuilder;
 import com.katyshevtseva.fx.component.controller.BlockGridController;
 import com.katyshevtseva.fx.windowbuilder.FxController;
+import org.katyshevtseva.fictionfusion.core.Dao;
 import org.katyshevtseva.fictionfusion.core.films.PosterFileManager;
 import org.katyshevtseva.fictionfusion.core.films.model.Actor;
 import org.katyshevtseva.fictionfusion.core.films.model.Film;
@@ -76,11 +77,12 @@ public class ActorFilmsController implements FxController {
     }
 
     private void updateContent() {
-        List<Film> actors = actor.getRoles()
+        //роли вместе с фильмами одним запросом: раньше на каждую роль шёл отдельный запрос фильма
+        List<Film> films = Dao.findRolesWithFilms(actor)
                 .stream()
                 .map(Role::getFilm)
                 .collect(Collectors.toList());
 
-        filmGridController.setContent(actors);
+        filmGridController.setContent(films);
     }
 }

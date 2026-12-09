@@ -1,17 +1,16 @@
 package org.katyshevtseva.fictionfusion.core.films;
 
 import com.katyshevtseva.image.ImageContainer;
-import com.katyshevtseva.image.ImageContainerCache;
 import org.katyshevtseva.fictionfusion.core.films.model.Actor;
+import org.katyshevtseva.fictionfusion.core.image.ImageContainerFactory;
 
 import java.io.File;
 
 public class ActorFileManager {
     public static final String ACTORS_IMAGE_LOCATION = "E:\\onedrive\\central_image_storage\\actors\\";
-    private static final ImageContainerCache icc = ImageContainerCache.getInstance();
 
     public static ImageContainer getActorPhoto(Actor actor) {
-        return icc.getImageContainer(formImageFileName(actor), ACTORS_IMAGE_LOCATION, 185);
+        return ImageContainerFactory.getImageContainer(ACTORS_IMAGE_LOCATION, formImageFileName(actor), 185);
     }
 
     public static boolean actorHasPhoto(Actor actor) {

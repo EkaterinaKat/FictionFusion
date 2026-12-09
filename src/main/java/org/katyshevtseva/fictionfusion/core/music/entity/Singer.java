@@ -2,6 +2,7 @@ package org.katyshevtseva.fictionfusion.core.music.entity;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
@@ -11,6 +12,7 @@ import javax.persistence.Id;
 @Data
 @Entity
 @NoArgsConstructor
+@BatchSize(size = 100)
 public class Singer {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

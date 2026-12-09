@@ -13,11 +13,11 @@ import org.katyshevtseva.fictionfusion.core.music.entity.Album;
 import org.katyshevtseva.fictionfusion.core.music.entity.Genre;
 import org.katyshevtseva.fictionfusion.core.music.entity.Singer;
 import org.katyshevtseva.fictionfusion.core.series.model.Series;
-import org.katyshevtseva.fictionfusion.core.series.model.SeriesState;
 import org.hibernate.Criteria;
 import org.hibernate.criterion.Restrictions;
 
-import java.util.Date;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class Dao {
@@ -118,9 +118,52 @@ public class Dao {
                 .setParameter("year", year));
     }
 
-    public static List<Date> getAllDatesWithFilmViews() {
-        String sqlString = "select date_ from film_dates ; ";
+    /**
+     * Годы, в которые были просмотры: distinct делает БД, все даты в приложение не выгружаются.
+     */
+    public static List<Integer> getYearsWithFilmViews() {
+        String sqlString = "select distinct CAST(EXTRACT(YEAR FROM date_) AS int) from film_dates order by 1 ; ";
+        List<Number> years = coreDao.findByQuery(session -> session.createSQLQuery(sqlString));
+        List<Integer> result = new ArrayList<>();
+        for (Number year : years) {
+            result.add(year.intValue());
+        }
+        return result;
+    }
+
+    /**
+     * Фильмы к просмотру одним запросом, вместе с жанрами.
+     */
+    public static List<Film> findFilmsToWatch() {
+        return coreDao.findByQuery(session -> session.createQuery(
+                        "select distinct f from Film f left join fetch f.genres where f.status in (:statuses)")
+                .setParameter("statuses", Arrays.asList(FilmStatus.TO_WATCH, FilmStatus.WATCHED_AND_TO_WATCH)));
+    }
+
+    /**
+     * Количество фильмов по годам: считает БД, а не приложение.
+     */
+    public static List<Object[]> getFilmCountByYear() {
+        String sqlString = "select year, count(*) from film group by year ; ";
         return coreDao.findByQuery(session -> session.createSQLQuery(sqlString));
+    }
+
+    /**
+     * Роли фильма вместе с актёрами: без join fetch на каждую роль шёл отдельный запрос.
+     */
+    public static List<Role> findRolesWithActors(Film film) {
+        return coreDao.findByQuery(session -> session.createQuery(
+                        "select r from Role r join fetch r.actor where r.film.id = :film_id")
+                .setParameter("film_id", film.getId()));
+    }
+
+    /**
+     * Роли актёра вместе с фильмами: без join fetch на каждую роль шёл отдельный запрос.
+     */
+    public static List<Role> findRolesWithFilms(Actor actor) {
+        return coreDao.findByQuery(session -> session.createQuery(
+                        "select r from Role r join fetch r.film where r.actor.id = :actor_id")
+                .setParameter("actor_id", actor.getId()));
     }
 
     public static List<Trailer> findTrailers(Film film) {
@@ -154,18 +197,20 @@ public class Dao {
     }
 
     /////////////////////////////////////////////// SERIES ///////////////////////////////////////////////
-    public static List<Series> findSeries(SeriesState state, String searchString) {
+    /**
+     * Все сериалы (с фильтром по названию, если задан) одним запросом: раньше запрос делался
+     * отдельно на каждое состояние.
+     */
+    public static List<Series> findSeries(String searchString) {
         if (GeneralUtils.isEmpty(searchString)) {
-            return coreDao.find(Series.class, Restrictions.eq("state", state));
+            return coreDao.getAll(Series.class.getSimpleName());
         }
 
         String sqlString = "select * from series " +
-                "where state = :state " +
-                "and upper(title) like :search_string ; ";
+                "where upper(title) like :search_string ; ";
         return coreDao.findByQuery(session -> session.createSQLQuery(sqlString)
                 .addEntity(Series.class)
-                .setParameter("search_string", "%" + searchString.toUpperCase() + "%")
-                .setParameter("state", state.toString()));
+                .setParameter("search_string", "%" + searchString.toUpperCase() + "%"));
     }
 
     /////////////////////////////////////////////// BOOKS ///////////////////////////////////////////////
@@ -182,6 +227,14 @@ public class Dao {
         return coreDao.findByQuery(session -> session.createSQLQuery(sqlString)
                 .addEntity(Author.class)
                 .setParameter("search_string", "%" + searchString.toUpperCase() + "%"));
+    }
+
+    /**
+     * Все книги одним запросом, вместе с авторами.
+     */
+    public static List<Book> getAllBooks() {
+        return coreDao.findByQuery(session ->
+                session.createQuery("select b from Book b left join fetch b.author"));
     }
 
     public static List<Book> findBooks(Author author, String searchString) {
@@ -212,8 +265,12 @@ public class Dao {
         return games.isEmpty() ? null : games.get(0);
     }
 
+    /**
+     * Все логи вместе с играми: без join fetch на каждый лог шёл отдельный запрос игры.
+     */
     public static List<Log> getAllLogs() {
-        return coreDao.getAll(Log.class.getSimpleName());
+        return coreDao.findByQuery(session ->
+                session.createQuery("select l from Log l left join fetch l.game"));
     }
 
     public static SteamSync getSteamSync() {

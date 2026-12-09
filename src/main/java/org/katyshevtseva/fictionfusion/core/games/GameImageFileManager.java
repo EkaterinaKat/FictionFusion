@@ -1,8 +1,8 @@
 package org.katyshevtseva.fictionfusion.core.games;
 
 import com.katyshevtseva.image.ImageContainer;
-import com.katyshevtseva.image.ImageContainerCache;
 import org.katyshevtseva.fictionfusion.core.games.model.SteamGame;
+import org.katyshevtseva.fictionfusion.core.image.ImageContainerFactory;
 
 import java.io.File;
 
@@ -12,10 +12,8 @@ public class GameImageFileManager {
     //ширина, с которой Steam отдаёт header_image
     private static final double HEADER_IMAGE_WIDTH = 460;
 
-    private static final ImageContainerCache icc = ImageContainerCache.getInstance();
-
     public static ImageContainer getHeaderImage(SteamGame game) {
-        return icc.getImageContainer(formImageFileName(game), GAMES_IMAGE_LOCATION, HEADER_IMAGE_WIDTH);
+        return ImageContainerFactory.getImageContainer(GAMES_IMAGE_LOCATION, formImageFileName(game), HEADER_IMAGE_WIDTH);
     }
 
     public static boolean gameHasHeaderImage(SteamGame game) {

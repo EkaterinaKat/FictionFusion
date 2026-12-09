@@ -7,7 +7,10 @@ import org.katyshevtseva.fictionfusion.core.books.model.BookAction;
 import org.katyshevtseva.fictionfusion.core.books.model.BookGrade;
 
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class BookService {
 
@@ -31,5 +34,15 @@ public class BookService {
 
     public static List<Book> find(Author author, String searchString) {
         return Dao.findBooks(author, searchString);
+    }
+
+    /**
+     * Все книги, сгруппированные по автору: один запрос вместо запроса на каждого автора.
+     */
+    public static Map<Long, List<Book>> getAllGroupedByAuthor() {
+        return Dao.getAllBooks().stream()
+                .filter(book -> book.getAuthor() != null && book.getAuthor().getId() != null)
+                .collect(Collectors.groupingBy(book -> book.getAuthor().getId(),
+                        LinkedHashMap::new, Collectors.toList()));
     }
 }

@@ -12,15 +12,19 @@ import org.katyshevtseva.fictionfusion.core.series.SeriesService;
 import org.katyshevtseva.fictionfusion.core.series.model.Series;
 import org.katyshevtseva.fictionfusion.core.series.model.SeriesGrade;
 import org.katyshevtseva.fictionfusion.core.series.model.SeriesState;
+import org.katyshevtseva.fictionfusion.view.utils.Debouncer;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.layout.HBox;
+import javafx.util.Duration;
 import javafx.scene.layout.VBox;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static com.katyshevtseva.fx.FxUtils.frame;
@@ -44,7 +48,8 @@ public class MainSeriesController implements SectionController {
     private void initialize() {
         newSeriesButton.setOnAction(event -> openSeriesEditDialog(null));
 
-        searchTextField.textProperty().addListener((observable, oldValue, newValue) -> updateContent());
+        Debouncer searchDebouncer = new Debouncer(Duration.millis(300), this::updateContent);
+        searchTextField.textProperty().addListener((observable, oldValue, newValue) -> searchDebouncer.trigger());
         clearButton.setOnAction(event -> searchTextField.setText(""));
 
         FxUtils.setComboBoxItems(animeComboBox, SeriesService.AnimeCategory.values(), SeriesService.AnimeCategory.ALL);
@@ -108,9 +113,11 @@ public class MainSeriesController implements SectionController {
     }
 
     private void updateContent() {
+        //один запрос на все состояния вместо запроса на каждое
+        Map<SeriesState, List<Series>> seriesByState =
+                SeriesService.getSeriesByState(searchTextField.getText(), animeComboBox.getValue());
         for (Map.Entry<SeriesState, BlockGridController<Series>> entry : seriesGridControllerMap.entrySet()) {
-            entry.getValue().setContent(
-                    SeriesService.getSeries(entry.getKey(), searchTextField.getText(), animeComboBox.getValue()));
+            entry.getValue().setContent(seriesByState.getOrDefault(entry.getKey(), new ArrayList<>()));
         }
     }
 

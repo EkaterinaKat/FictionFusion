@@ -9,6 +9,7 @@ import com.katyshevtseva.fx.windowbuilder.WindowBuilder;
 import org.katyshevtseva.fictionfusion.core.films.Service;
 import org.katyshevtseva.fictionfusion.core.films.model.Film;
 import org.katyshevtseva.fictionfusion.core.films.model.FilmGrade;
+import org.katyshevtseva.fictionfusion.view.utils.Debouncer;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -18,6 +19,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.TextAlignment;
+import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -40,7 +42,8 @@ public class ListsController implements SectionController {
 
     @FXML
     private void initialize() {
-        searchTextField.textProperty().addListener((observable, oldValue, newValue) -> updateContent());
+        Debouncer searchDebouncer = new Debouncer(Duration.millis(300), this::updateContent);
+        searchTextField.textProperty().addListener((observable, oldValue, newValue) -> searchDebouncer.trigger());
         clearButton.setOnAction(event -> searchTextField.setText(""));
 
         adjustFilmsPane();

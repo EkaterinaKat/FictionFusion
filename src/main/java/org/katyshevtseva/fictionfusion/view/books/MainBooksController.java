@@ -18,6 +18,7 @@ import org.katyshevtseva.fictionfusion.core.books.model.Author;
 import org.katyshevtseva.fictionfusion.core.books.model.Book;
 import org.katyshevtseva.fictionfusion.core.books.model.BookAction;
 import org.katyshevtseva.fictionfusion.core.books.model.BookGrade;
+import org.katyshevtseva.fictionfusion.view.utils.Debouncer;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -26,11 +27,15 @@ import javafx.scene.image.ImageView;
 import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
+import javafx.util.Duration;
 import javafx.scene.layout.VBox;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import static com.katyshevtseva.fx.FxUtils.getPaneWithHeight;
@@ -46,6 +51,7 @@ public class MainBooksController implements SectionController {
     private static final Size GRID_SIZE = new Size(850, 1300);
     private static final int BLOCK_WIDTH = 370;
     private BlockGridController<Author> authorGridController;
+    private Map<Long, List<Book>> booksByAuthorId = new HashMap<>();
     @FXML
     private Button newAuthorButton;
     @FXML
@@ -60,7 +66,8 @@ public class MainBooksController implements SectionController {
         newAuthorButton.setOnAction(event -> WindowBuilder.openDialog(AUTHOR_DIALOG,
                 new AuthorDialogController(null, this::updateContent)));
 
-        searchTextField.textProperty().addListener((observable, oldValue, newValue) -> updateContent());
+        Debouncer searchDebouncer = new Debouncer(Duration.millis(300), this::updateContent);
+        searchTextField.textProperty().addListener((observable, oldValue, newValue) -> searchDebouncer.trigger());
         clearButton.setOnAction(event -> searchTextField.setText(""));
 
         adjustBlockListController();
@@ -97,7 +104,7 @@ public class MainBooksController implements SectionController {
                     getPaneWithHeight(10));
         }
 
-        for (Book book : BookService.find(author, getStringToSearchBook(author))) {
+        for (Book book : getBooksToShow(author)) {
             Label label = new Label(book.getListInfo());
 
             label.setStyle(label.getStyle() + Styler.getColorfullStyle(BACKGROUND, book.getGrade().getColor()));
@@ -114,6 +121,24 @@ public class MainBooksController implements SectionController {
         setHoverStyle(hBox, getColorfullStyle(BACKGROUND, "#EF47FF"));
         hBox.setOnContextMenuRequested(event -> showAuthorContextMenu(hBox, event, author));
         return hBox;
+    }
+
+    /**
+     * Книги автора берутся из заранее загруженной группировки: раньше на каждого автора
+     * делался отдельный запрос.
+     */
+    private List<Book> getBooksToShow(Author author) {
+        List<Book> books = booksByAuthorId.getOrDefault(author.getId(), Collections.emptyList());
+
+        String searchString = getStringToSearchBook(author);
+        if (searchString == null) {
+            return books;
+        }
+
+        String searchUpperCase = searchString.toUpperCase();
+        return books.stream()
+                .filter(book -> book.getName() != null && book.getName().toUpperCase().contains(searchUpperCase))
+                .collect(Collectors.toList());
     }
 
     private String getStringToSearchBook(Author author) {
@@ -184,10 +209,14 @@ public class MainBooksController implements SectionController {
 
                 .collect(Collectors.toList());
 
+        //все книги одним запросом, до построения карточек
+        booksByAuthorId = BookService.getAllGroupedByAuthor();
+
         authorGridController.setContent(authors);
     }
 
     private boolean hasImage(Author author) {
-        return !getImageContainer(author).getImage().isError();
+        //проверяем файл, а не декодируем картинку: раньше декодирование вызывалось на каждое сравнение сортировки
+        return AuthorImageUtils.hasImage(author);
     }
 }

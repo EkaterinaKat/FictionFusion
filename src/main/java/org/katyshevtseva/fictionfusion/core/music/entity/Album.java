@@ -4,6 +4,7 @@ import com.katyshevtseva.general.GeneralUtils;
 import org.katyshevtseva.fictionfusion.core.music.AlbumGrade;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 
 import javax.persistence.*;
 import java.util.Date;
@@ -35,6 +36,7 @@ public class Album {
     private Singer singer;
 
     @ManyToMany(fetch = FetchType.EAGER)
+    @BatchSize(size = 100)
     @JoinTable(name = "album_genres",
             joinColumns = @JoinColumn(name = "album_id"),
             inverseJoinColumns = @JoinColumn(name = "genre_id"))

@@ -5,10 +5,12 @@ import org.katyshevtseva.fictionfusion.core.series.model.Series;
 import org.katyshevtseva.fictionfusion.core.series.model.SeriesGrade;
 import org.katyshevtseva.fictionfusion.core.series.model.SeriesState;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
 
 public class SeriesService {
 
@@ -26,22 +28,35 @@ public class SeriesService {
         Dao.saveEdited(existing);
     }
 
-    public static List<Series> getSeries(SeriesState state, String searchString, AnimeCategory animeCategory) {
-        return Dao.findSeries(state, searchString)
-                .stream()
-                .filter(series -> {
-                    switch (animeCategory) {
-                        case ALL:
-                            return true;
-                        case NOT_ANIME:
-                            return !series.getIsAnime();
-                        case ANIME:
-                            return series.getIsAnime();
-                    }
-                    throw new RuntimeException();
-                })
-                .sorted(Comparator.comparing(Series::getTitle))
-                .collect(Collectors.toList());
+    /**
+     * Сериалы, разложенные по состояниям: один запрос на все состояния вместо запроса на каждое.
+     */
+    public static Map<SeriesState, List<Series>> getSeriesByState(String searchString, AnimeCategory animeCategory) {
+        Map<SeriesState, List<Series>> seriesByState = new HashMap<>();
+
+        for (Series series : Dao.findSeries(searchString)) {
+            if (!matchesAnimeCategory(series, animeCategory)) {
+                continue;
+            }
+            seriesByState.computeIfAbsent(series.getState(), state -> new ArrayList<>()).add(series);
+        }
+
+        for (List<Series> series : seriesByState.values()) {
+            series.sort(Comparator.comparing(Series::getTitle));
+        }
+        return seriesByState;
+    }
+
+    private static boolean matchesAnimeCategory(Series series, AnimeCategory animeCategory) {
+        switch (animeCategory) {
+            case ALL:
+                return true;
+            case NOT_ANIME:
+                return !series.getIsAnime();
+            case ANIME:
+                return series.getIsAnime();
+        }
+        throw new RuntimeException();
     }
 
     public enum AnimeCategory {

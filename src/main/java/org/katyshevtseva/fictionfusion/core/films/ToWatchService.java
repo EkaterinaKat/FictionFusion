@@ -20,9 +20,8 @@ import static org.katyshevtseva.fictionfusion.core.films.model.FilmStatus.WATCHE
 public class ToWatchService {
 
     public static List<Film> getFilmsToWatch() {
-        return Dao.getAllFilms()
-                .stream()
-                .filter(StatusService::isToWatch)
+        //фильтрация по статусу и жанры — в запросе, раньше выгружались все фильмы и фильтровались в приложении
+        return Dao.findFilmsToWatch().stream()
                 .sorted(Comparator.comparing(Film::getToWatchAddingDate).reversed())
                 .collect(Collectors.toList());
     }

@@ -5,9 +5,13 @@ import com.katyshevtseva.date.Month;
 import org.katyshevtseva.fictionfusion.core.Dao;
 import org.katyshevtseva.fictionfusion.core.films.model.Film;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -24,8 +28,7 @@ public class ViewingHistoryService {
     }
 
     public static List<Integer> getYearsForDatePicker() {
-        Stream<Integer> viewYears = Dao.getAllDatesWithFilmViews().stream()
-                .map(DateUtils::getYearDateBelongsTo);
+        Stream<Integer> viewYears = Dao.getYearsWithFilmViews().stream();
 
         // добавляем в список текущий год чтобы он отображался даже если нет записей о просмотре
         return Stream.concat(viewYears, Stream.of(DateUtils.getYearDateBelongsTo(new Date())))
@@ -35,29 +38,35 @@ public class ViewingHistoryService {
 
     }
 
-    public static List<Month> getMonthsWithViews(Integer year) {
-        return Dao.getAllDatesWithFilmViews().stream()
-                .filter(date -> DateUtils.getYearDateBelongsTo(date).equals(year))
-                .map(Month::findByDate)
-                .distinct()
-                .sorted(Comparator.comparing(Month::getIndex).reversed())
-                .collect(Collectors.toList());
-    }
+    /**
+     * Фильмы за год, разложенные по месяцам (от поздних к ранним).
+     * Раньше на каждый месяц делался отдельный запрос за весь год и месяцы определялись
+     * по полной выгрузке таблицы дат.
+     */
+    public static Map<Month, List<Film>> getFilmsByMonth(Integer year) {
+        Map<Month, List<Film>> filmsByMonth = new EnumMap<>(Month.class);
 
-    public static List<Film> getFilms(Integer year, Month month) {
-        return Dao.findFilmsViewedInYear(year).stream()
-                .filter(film -> filmWasViewedInThisYearAndMonth(film, year, month))
-                .collect(Collectors.toList());
-    }
-
-    private static boolean filmWasViewedInThisYearAndMonth(Film film, Integer year, Month month) {
-        for (Date date : film.getDates()) {
-            Month viewMonth = Month.findByDate(date);
-            int viewYear = DateUtils.getYearDateBelongsTo(date);
-            if (viewMonth == month && viewYear == year) {
-                return true;
+        for (Film film : Dao.findFilmsViewedInYear(year)) {
+            for (Date date : film.getDates()) {
+                if (!DateUtils.getYearDateBelongsTo(date).equals(year)) {
+                    continue;
+                }
+                List<Film> films = filmsByMonth.computeIfAbsent(Month.findByDate(date), month -> new ArrayList<>());
+                //фильм с несколькими просмотрами в одном месяце показывается один раз
+                if (!films.contains(film)) {
+                    films.add(film);
+                }
             }
         }
-        return false;
+
+        List<Month> months = new ArrayList<>(filmsByMonth.keySet());
+        months.sort(Comparator.comparing(Month::getIndex).reversed());
+
+        //LinkedHashMap, а не EnumMap: EnumMap всегда отдаёт ключи по возрастанию
+        Map<Month, List<Film>> sorted = new LinkedHashMap<>();
+        for (Month month : months) {
+            sorted.put(month, filmsByMonth.get(month));
+        }
+        return sorted;
     }
 }

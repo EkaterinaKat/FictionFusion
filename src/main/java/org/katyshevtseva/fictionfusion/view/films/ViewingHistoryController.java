@@ -22,6 +22,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.TextAlignment;
 
 import java.util.List;
+import java.util.Map;
 
 import static com.katyshevtseva.fx.FxUtils.getPaneWithHeight;
 import static com.katyshevtseva.fx.ImageSizeUtil.setImageWidthPreservingRatio;
@@ -58,9 +59,10 @@ public class ViewingHistoryController implements SectionController {
 
     private void updateContent() {
         contentPane.getChildren().clear();
-        for (Month month : ViewingHistoryService.getMonthsWithViews(year)) {
-            contentPane.getChildren().add(getMonthTitle(month));
-            contentPane.getChildren().add(getFilmGridNode(ViewingHistoryService.getFilms(year, month)));
+        //один запрос на весь год вместо запроса на каждый месяц
+        for (Map.Entry<Month, List<Film>> entry : ViewingHistoryService.getFilmsByMonth(year).entrySet()) {
+            contentPane.getChildren().add(getMonthTitle(entry.getKey()));
+            contentPane.getChildren().add(getFilmGridNode(entry.getValue()));
             contentPane.getChildren().add(getPaneWithHeight(20));
         }
     }

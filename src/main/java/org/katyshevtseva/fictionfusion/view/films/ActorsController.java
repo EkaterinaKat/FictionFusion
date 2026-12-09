@@ -9,6 +9,7 @@ import com.katyshevtseva.fx.dialog.StandardDialogBuilder;
 import com.katyshevtseva.fx.windowbuilder.FxController;
 import com.katyshevtseva.fx.windowbuilder.WindowBuilder;
 import com.katyshevtseva.general.GeneralUtils;
+import org.katyshevtseva.fictionfusion.core.Dao;
 import org.katyshevtseva.fictionfusion.core.films.ActorFileManager;
 import org.katyshevtseva.fictionfusion.core.films.model.Film;
 import org.katyshevtseva.fictionfusion.core.films.model.Role;
@@ -83,7 +84,9 @@ public class ActorsController implements FxController {
     }
 
     private void updateContent() {
-        if (GeneralUtils.isEmpty(film.getRoles())) {
+        //роли вместе с актёрами одним запросом: раньше на каждую роль шёл отдельный запрос актёра
+        List<Role> roles = Dao.findRolesWithActors(film);
+        if (GeneralUtils.isEmpty(roles)) {
             new StandardDialogBuilder().openInfoDialog("Актёров нет...");
             return;
         }
@@ -92,7 +95,7 @@ public class ActorsController implements FxController {
                 .comparing(Role::actorDoesntHavePhoto)
                 .thenComparing(Role::descriptionIsEmpty);
 
-        List<Role> actors = film.getRoles()
+        List<Role> actors = roles
                 .stream()
                 .peek(role -> role.getActor().setHasLoadedPhoto(ActorFileManager.actorHasPhoto(role.getActor())))
                 .sorted(comparator)
