@@ -18,10 +18,13 @@ public class ViewConstants {
     public static final NodeInfo SERIES_NODE = new NodeInfo("/fxml/series/main_series.fxml");
     public static final NodeInfo GAMES_NODE = new NodeInfo("/fxml/games/main_games.fxml");
     public static final NodeInfo GAMES_HISTORY_NODE = new NodeInfo("/fxml/games/history.fxml");
+    public static final NodeInfo GAMES_CURRENT_NODE = new NodeInfo("/fxml/games/current.fxml");
     public static final DialogInfo GAME_DETAILS_DIALOG =
             new DialogInfo("/fxml/games/game_details.fxml", new Size(900, 1000), "Игра");
     public static final DialogInfo LOG_DIALOG =
             new DialogInfo("/fxml/games/log_dialog.fxml", new Size(500, 700), "Новый лог");
+    public static final DialogInfo CURRENT_GAME_DIALOG =
+            new DialogInfo("/fxml/games/current_game_dialog.fxml", new Size(200, 800), "Текущая игра");
 
     // MUSIC
     public static final NodeInfo ALBUMS_NODE = new NodeInfo("/fxml/music/albums.fxml");

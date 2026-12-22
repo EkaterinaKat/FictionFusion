@@ -257,6 +257,20 @@ public class Dao {
         return coreDao.getAll(SteamGame.class.getSimpleName());
     }
 
+    /**
+     * Игры, отмеченные как текущие.
+     */
+    public static List<SteamGame> getCurrentGames() {
+        return coreDao.find(SteamGame.class, Restrictions.eq("current", true));
+    }
+
+    /**
+     * Игры, в которые играли по семейной лицензии.
+     */
+    public static List<SteamGame> getFamilyGames() {
+        return coreDao.find(SteamGame.class, Restrictions.eq("familyShared", true));
+    }
+
     public static SteamGame findGameByAppId(Long appId) {
         List<SteamGame> games = coreDao.find(SteamGame.class, Restrictions.eq("appId", appId));
         if (games.size() > 1) {

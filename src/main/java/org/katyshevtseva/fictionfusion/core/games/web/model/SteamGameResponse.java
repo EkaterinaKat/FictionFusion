@@ -23,4 +23,9 @@ public class SteamGameResponse {
 
     @SerializedName("img_icon_url")
     private String iconHash;
+
+    //есть только у игр, в которые играли по семейной лицензии, если запрос был с include_family_licenses.
+    //У собственных игр поля нет, поэтому null означает «своя игра» — или что параметр больше не поддерживается
+    @SerializedName("family_shared")
+    private Boolean familyShared;
 }

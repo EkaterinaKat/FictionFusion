@@ -15,7 +15,6 @@ import org.katyshevtseva.fictionfusion.core.NbLogger;
 import org.katyshevtseva.fictionfusion.core.games.SteamGameService;
 import org.katyshevtseva.fictionfusion.core.games.SteamConfig;
 import org.katyshevtseva.fictionfusion.core.games.model.SteamGame;
-import org.katyshevtseva.fictionfusion.core.games.web.model.SteamGameResponse;
 
 import java.util.List;
 import java.util.function.Function;
@@ -23,6 +22,10 @@ import java.util.function.Function;
 import static org.katyshevtseva.fictionfusion.view.utils.ViewConstants.GAME_DETAILS_DIALOG;
 
 public class GamesController implements SectionController {
+    private static final String FAMILY_PARAMETER_LOST_MESSAGE =
+            "Steam перестал отдавать семейные игры: параметр include_family_licenses больше не поддерживается. "
+                    + "Уже сохранённые семейные игры оставлены как есть.";
+
     @FXML
     private TableView<SteamGame> table;
     @FXML
@@ -33,6 +36,9 @@ public class GamesController implements SectionController {
     private Label lastSyncLabel;
     @FXML
     private Label statusLabel;
+    //отдельная метка: сообщение о пропаже параметра не должно затираться статусом загрузки описаний
+    @FXML
+    private Label familyWarningLabel;
 
     private boolean initialized;
 
@@ -115,9 +121,9 @@ public class GamesController implements SectionController {
         statusLabel.setText("Загрузка игр из Steam...");
 
         //сеть — в фоновом потоке, запись в бд — в потоке интерфейса
-        Task<List<SteamGameResponse>> gamesTask = new Task<>() {
+        Task<SteamGameService.SteamLoadResult> gamesTask = new Task<>() {
             @Override
-            protected List<SteamGameResponse> call() throws Exception {
+            protected SteamGameService.SteamLoadResult call() throws Exception {
                 return SteamGameService.loadFromSteam();
             }
         };
@@ -127,7 +133,9 @@ public class GamesController implements SectionController {
                 SteamGameService.SyncResult result = SteamGameService.saveGames(gamesTask.getValue());
                 fillTable();
                 statusLabel.setText("Игр получено: " + result.total()
-                        + " (новых: " + result.created() + ", обновлено: " + result.updated() + ")");
+                        + " (новых: " + result.created() + ", обновлено: " + result.updated()
+                        + "), семейных: " + result.familyShared());
+                showFamilyWarning(result.familyParameterLost());
                 loadDetails();
             } catch (Exception e) {
                 setBusy(false);
@@ -188,6 +196,15 @@ public class GamesController implements SectionController {
         });
 
         new Thread(detailsTask, "steam-details").start();
+    }
+
+    private void showFamilyWarning(boolean parameterLost) {
+        familyWarningLabel.setVisible(parameterLost);
+        familyWarningLabel.setManaged(parameterLost);
+        if (parameterLost) {
+            familyWarningLabel.setText(FAMILY_PARAMETER_LOST_MESSAGE);
+            NbLogger.log("Steam не вернул поле family_shared: " + FAMILY_PARAMETER_LOST_MESSAGE);
+        }
     }
 
     private void setBusy(boolean busy) {

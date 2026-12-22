@@ -9,7 +9,8 @@ public class SteamApi {
     private static final String OWNED_GAMES_URL = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/";
 
     /**
-     * Все игры профиля со временем в игре и временем последнего запуска.
+     * Все игры профиля со временем в игре и временем последнего запуска, включая игры,
+     * в которые играли по семейной лицензии, но не владеют ими.
      * Ключ и steamid не логируются: при ошибке в сообщение попадает только код ответа.
      */
     public static SteamOwnedGamesResponse getOwnedGames(String apiKey, String steamId) throws Exception {
@@ -18,6 +19,9 @@ public class SteamApi {
                 + "&steamid=" + steamId
                 + "&include_appinfo=1"
                 + "&include_played_free_games=1"
+                //недокументированный параметр: без него семейные игры в ответе отсутствуют.
+                //Steam помечает такие игры полем family_shared; если параметр перестанет поддерживаться, поля не будет
+                + "&include_family_licenses=1"
                 + "&format=json";
 
         Response response;

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<HBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml">
+
+    <Pane minWidth="30" maxWidth="30"/>
+
+    <VBox>
+        <Pane minHeight="15" maxHeight="15"/>
+
+        <Label text="Игра"/>
+        <ComboBox fx:id="gameComboBox" prefWidth="700"/>
+
+        <Pane minHeight="15" maxHeight="15"/>
+
+        <Button fx:id="saveButton" text="Добавить"/>
+    </VBox>
+
+    <Pane minWidth="30" maxWidth="30"/>
+</HBox>

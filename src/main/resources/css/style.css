@@ -44,6 +44,10 @@
     -fx-border-color: black;
 }
 
+.warning_label{
+    -fx-text-fill: warning;
+}
+
 .font_size_25{
     -fx-font-size: 25 px;
 }

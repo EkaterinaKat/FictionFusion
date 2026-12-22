@@ -27,14 +27,11 @@ public class LogService {
         return logs;
     }
 
-    public static List<SteamGame> getGamesSortedByTitle() {
-        List<SteamGame> games = Dao.getAllGames();
-        games.sort((first, second) -> {
-            String firstTitle = first.getTitle() == null ? "" : first.getTitle();
-            String secondTitle = second.getTitle() == null ? "" : second.getTitle();
-            return firstTitle.compareToIgnoreCase(secondTitle);
-        });
-        return games;
+    /**
+     * Игры для выпадающего списка в диалоге лога: сверху те, в которые играли недавно.
+     */
+    public static List<SteamGame> getGamesSortedByLastPlayed() {
+        return SteamGameService.getAllGamesSortedByLastPlayed();
     }
 
     public static Log saveNewLog(SteamGame game, Date lastPlayed, Integer playtimeMinutes, String comment) {

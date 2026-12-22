@@ -14,6 +14,7 @@ import org.katyshevtseva.fictionfusion.core.games.web.model.SteamStoreTag;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -32,6 +33,29 @@ public class SteamGameService {
 
     private static final String LAST_SYNC_FORMAT = "dd.MM.yyyy HH:mm";
 
+    private static final Comparator<SteamGame> BY_TITLE = (first, second) -> {
+        String firstTitle = first.getTitle() == null ? "" : first.getTitle();
+        String secondTitle = second.getTitle() == null ? "" : second.getTitle();
+        return firstTitle.compareToIgnoreCase(secondTitle);
+    };
+
+    //сначала игры, в которые играли недавно; игры без даты запуска — в конец, при равных датах — по названию
+    private static final Comparator<SteamGame> BY_LAST_PLAYED_DESC = (first, second) -> {
+        Date firstDate = first.getLastPlayed();
+        Date secondDate = second.getLastPlayed();
+        if (firstDate == null && secondDate == null) {
+            return BY_TITLE.compare(first, second);
+        }
+        if (firstDate == null) {
+            return 1;
+        }
+        if (secondDate == null) {
+            return -1;
+        }
+        int byDate = secondDate.compareTo(firstDate);
+        return byDate == 0 ? BY_TITLE.compare(first, second) : byDate;
+    };
+
     //true — перезагрузить жанры, категории, описания и ссылки на изображения для всех игр,
     //игнорируя detailsLoaded. Нужно было один раз, чтобы старые записи получили новые поля.
     private static final boolean IGNORE_DETAILS_LOADED_FLAG = false;
@@ -39,20 +63,35 @@ public class SteamGameService {
     /**
      * Запрос к Steam без обращения к БД — можно вызывать из фонового потока.
      */
-    public static List<SteamGameResponse> loadFromSteam() throws Exception {
+    public static SteamLoadResult loadFromSteam() throws Exception {
         SteamConfig.validate();
         SteamOwnedGamesResponse response = SteamApi.getOwnedGames(SteamConfig.getApiKey(), SteamConfig.getSteamId());
-        return response.getGames() == null ? Collections.emptyList() : response.getGames();
+        List<SteamGameResponse> games = response.getGames() == null ? Collections.emptyList() : response.getGames();
+        return new SteamLoadResult(games, hasFamilySharedField(games));
+    }
+
+    /**
+     * Steam отдаёт family_shared только у семейных игр: у собственных игр поля нет.
+     * Поэтому если поля нет ни у одной игры, то либо семейных игр нет вообще,
+     * либо параметр include_family_licenses больше не поддерживается.
+     */
+    private static boolean hasFamilySharedField(List<SteamGameResponse> games) {
+        return games.stream().anyMatch(game -> game.getFamilyShared() != null);
     }
 
     /**
      * Сохраняет полученные из Steam игры: новые добавляются, существующие обновляются по appId.
      */
-    public static SyncResult saveGames(List<SteamGameResponse> steamGames) {
+    public static SyncResult saveGames(SteamLoadResult load) {
         int created = 0;
         int updated = 0;
+        int familyShared = 0;
 
-        for (SteamGameResponse steamGame : steamGames) {
+        //если семейные игры в бд уже есть, а Steam перестал отдавать family_shared — параметр, скорее всего,
+        //больше не поддерживается: старые отметки не трогаем, чтобы не потерять их
+        boolean familyParameterLost = !load.familySharedFieldReceived() && !Dao.getFamilyGames().isEmpty();
+
+        for (SteamGameResponse steamGame : load.games()) {
             if (steamGame.getAppid() == null) {
                 continue;
             }
@@ -63,9 +102,11 @@ public class SteamGameService {
                 game = new SteamGame();
                 game.setAppId(steamGame.getAppid());
                 game.setDetailsLoaded(false);
+                game.setCurrent(false);
+                game.setFamilyShared(false);
             }
 
-            fill(game, steamGame);
+            fill(game, steamGame, load.familySharedFieldReceived());
 
             if (isNew) {
                 Dao.saveNew(game);
@@ -74,9 +115,13 @@ public class SteamGameService {
                 Dao.saveEdited(game);
                 updated++;
             }
+
+            if (game.isFamilyShared()) {
+                familyShared++;
+            }
         }
 
-        return new SyncResult(steamGames.size(), created, updated);
+        return new SyncResult(load.games().size(), created, updated, familyShared, familyParameterLost);
     }
 
     public static List<SteamGame> getAllGamesSortedByPlaytime() {
@@ -87,6 +132,44 @@ public class SteamGameService {
             return Integer.compare(secondPlaytime, firstPlaytime);
         });
         return games;
+    }
+
+    /**
+     * Все игры: сверху те, в которые играли недавно.
+     */
+    public static List<SteamGame> getAllGamesSortedByLastPlayed() {
+        List<SteamGame> games = Dao.getAllGames();
+        games.sort(BY_LAST_PLAYED_DESC);
+        return games;
+    }
+
+    /**
+     * Игры, в которые играю сейчас.
+     */
+    public static List<SteamGame> getCurrentGames() {
+        List<SteamGame> games = Dao.getCurrentGames();
+        games.sort(BY_TITLE);
+        return games;
+    }
+
+    /**
+     * Игры, которые ещё не отмечены как текущие, — из них выбирается игра для добавления.
+     * Сверху те, в которые играли недавно.
+     */
+    public static List<SteamGame> getGamesNotCurrentSortedByLastPlayed() {
+        List<SteamGame> games = new ArrayList<>();
+        for (SteamGame game : Dao.getAllGames()) {
+            if (!Boolean.TRUE.equals(game.getCurrent())) {
+                games.add(game);
+            }
+        }
+        games.sort(BY_LAST_PLAYED_DESC);
+        return games;
+    }
+
+    public static void setCurrent(SteamGame game, boolean current) {
+        game.setCurrent(current);
+        Dao.saveEdited(game);
     }
 
     /**
@@ -212,12 +295,18 @@ public class SteamGameService {
         return descriptions;
     }
 
-    private static void fill(SteamGame game, SteamGameResponse steamGame) {
+    private static void fill(SteamGame game, SteamGameResponse steamGame, boolean familySharedFieldReceived) {
         game.setTitle(steamGame.getName());
         game.setPlaytimeMinutes(orZero(steamGame.getPlaytimeForever()));
         game.setPlaytimeTwoWeeksMinutes(orZero(steamGame.getPlaytimeTwoWeeks()));
         game.setLastPlayed(toDate(steamGame.getLastPlayedUnix()));
         game.setIconUrl(toIconUrl(steamGame));
+
+        if (familySharedFieldReceived) {
+            //у собственных игр поля family_shared нет, поэтому его отсутствие означает «своя игра»
+            game.setFamilyShared(Boolean.TRUE.equals(steamGame.getFamilyShared()));
+        }
+        //если поля нет ни у одной игры, считаем, что параметр не сработал, и сохранённые отметки не трогаем
     }
 
     private static Integer orZero(Integer value) {
@@ -239,7 +328,16 @@ public class SteamGameService {
         return String.format(ICON_URL_TEMPLATE, steamGame.getAppid(), steamGame.getIconHash());
     }
 
-    public record SyncResult(int total, int created, int updated) {
+    /**
+     * Игры из ответа Steam и признак того, что Steam отдал поле family_shared хотя бы у одной игры.
+     */
+    public record SteamLoadResult(List<SteamGameResponse> games, boolean familySharedFieldReceived) {
+    }
+
+    /**
+     * familyParameterLost — Steam перестал отдавать семейные игры при том, что они уже есть в бд.
+     */
+    public record SyncResult(int total, int created, int updated, int familyShared, boolean familyParameterLost) {
     }
 
     public record DetailsLoadResult(int requested, Map<Long, SteamAppDetailsData> details, String stopReason) {

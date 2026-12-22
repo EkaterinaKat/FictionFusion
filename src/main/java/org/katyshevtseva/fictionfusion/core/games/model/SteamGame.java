@@ -73,6 +73,19 @@ public class SteamGame implements HasId {
     //true, когда теги и описания уже запрошены (или Steam их не отдал)
     private Boolean detailsLoaded;
 
+    //игра, в которую играю сейчас; null у старых записей считается false
+    //колонка названа is_current: current — зарезервированное слово в PostgreSQL
+    @Column(name = "is_current")
+    private Boolean current;
+
+    //игра, в которую играли по семейной лицензии: она есть в библиотеке, но не принадлежит мне.
+    //null у старых записей считается false
+    private Boolean familyShared;
+
+    public boolean isFamilyShared() {
+        return Boolean.TRUE.equals(familyShared);
+    }
+
     public String getPlaytimeString() {
         return getTimeString(playtimeMinutes);
     }

@@ -9,18 +9,22 @@
             xmlns:fx="http://javafx.com/fxml">
 
     <top>
-        <HBox>
+        <VBox>
             <BorderPane.margin>
                 <Insets bottom="15" left="30" right="15" top="15"/>
             </BorderPane.margin>
-            <Button text="Обновить из Steam" fx:id="syncButton"/>
-            <Pane minWidth="15" maxWidth="15"/>
-            <Label fx:id="lastSyncLabel"/>
-            <Pane minWidth="30" maxWidth="30"/>
-            <Button text="Подробнее" fx:id="detailsButton"/>
-            <Pane minWidth="30" maxWidth="30"/>
-            <Label fx:id="statusLabel"/>
-        </HBox>
+            <HBox>
+                <Button text="Обновить из Steam" fx:id="syncButton"/>
+                <Pane minWidth="15" maxWidth="15"/>
+                <Label fx:id="lastSyncLabel"/>
+                <Pane minWidth="30" maxWidth="30"/>
+                <Button text="Подробнее" fx:id="detailsButton"/>
+                <Pane minWidth="30" maxWidth="30"/>
+                <Label fx:id="statusLabel"/>
+            </HBox>
+            <Label fx:id="familyWarningLabel" styleClass="warning_label" wrapText="true"
+                   visible="false" managed="false"/>
+        </VBox>
     </top>
 
     <center>
