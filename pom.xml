@@ -155,6 +155,26 @@
                             </target>
                         </configuration>
                     </execution>
+
+                    <!-- Кладёт steam.properties во входную папку jpackage (target/lib): всё её содержимое
+                         jpackage переносит в образ, и файл оказывается в dist/FictionFusion/app/steam.properties.
+                         Фаза prepare-package — чтобы файл попал в образ до запуска jpackage.
+                         Если steam.properties нет, сборка не падает: ключ можно положить рядом с exe вручную. -->
+                    <execution>
+                        <id>copy-steam-config</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <copy file="${project.basedir}/steam.properties"
+                                    todir="${project.build.directory}/lib"
+                                    overwrite="true"
+                                    failonerror="false"/>
+                            </target>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
         </plugins>
@@ -203,6 +223,7 @@
                             </execution>
                         </executions>
                     </plugin>
+
                 </plugins>
             </build>
         </profile>
